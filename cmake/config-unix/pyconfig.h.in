@@ -246,6 +246,21 @@
 /* Define if you have the 'wchgat' function. [Python 3.6] */
 #cmakedefine HAVE_CURSES_WCHGAT 1
 
+/* Define if you have the 'ESCDELAY' variable. */
+#cmakedefine HAVE_CURSES_ESCDELAY 1
+
+/* Define if you have the 'getmouse' function with the X/Open signature. */
+#cmakedefine HAVE_CURSES_GETMOUSE 1
+
+/* Define if you have the 'set_escdelay' function. */
+#cmakedefine HAVE_CURSES_SET_ESCDELAY 1
+
+/* Define if you have the 'set_tabsize' function. */
+#cmakedefine HAVE_CURSES_SET_TABSIZE 1
+
+/* Define if you have the 'TABSIZE' variable. */
+#cmakedefine HAVE_CURSES_TABSIZE 1
+
 /* Define to 1 if you have the <db.h> header file. [Python 3.11] */
 #cmakedefine HAVE_DB_H 1
 
@@ -324,6 +339,15 @@
 
 /* Define to 1 if you have the `dlopen' function. */
 #cmakedefine HAVE_DLOPEN 1
+
+/* Define to 1 if you have the 'dladdr' function. */
+#cmakedefine HAVE_DLADDR 1
+
+/* Define to 1 if you have the 'dladdr1' function. */
+#cmakedefine HAVE_DLADDR1 1
+
+/* Define to 1 if you have the 'dl_iterate_phdr' function. */
+#cmakedefine HAVE_DL_ITERATE_PHDR 1
 
 /* Define to 1 if you have the `dup' function. [Python 3.11] */
 #cmakedefine HAVE_DUP 1
@@ -568,6 +592,9 @@
 
 /* Define to 1 if you have the `getlogin' function. */
 #cmakedefine HAVE_GETLOGIN 1
+
+/* Define to 1 if you have the 'getlogin_r' function. */
+#cmakedefine HAVE_GETLOGIN_R 1
 
 /* Define to 1 if you have the `getnameinfo' function. */
 #cmakedefine HAVE_GETNAMEINFO 1
@@ -818,6 +845,12 @@
 
 /* Define to 1 if you have the <linux/random.h> header file. */
 #cmakedefine HAVE_LINUX_RANDOM_H 1
+
+/* Define to 1 if you have the <linux/netfilter_ipv4.h> header file. */
+#cmakedefine HAVE_LINUX_NETFILTER_IPV4_H 1
+
+/* Define to 1 if you have the <linux/sched.h> header file. */
+#cmakedefine HAVE_LINUX_SCHED_H 1
 
 /* Define to 1 if you have the <linux/soundcard.h> header file. [Python 3.11] */
 #cmakedefine HAVE_LINUX_SOUNDCARD_H 1
@@ -1084,6 +1117,21 @@
 
 /* Define to 1 if you have the `pthread_kill' function. [Python 3] */
 #cmakedefine HAVE_PTHREAD_KILL 1
+
+/* Define to 1 if you have the 'pthread_getattr_np' function. */
+#cmakedefine HAVE_PTHREAD_GETATTR_NP 1
+
+/* Define to 1 if you have the 'pthread_getname_np' function. */
+#cmakedefine HAVE_PTHREAD_GETNAME_NP 1
+
+/* Define to 1 if you have the 'pthread_get_name_np' function. */
+#cmakedefine HAVE_PTHREAD_GET_NAME_NP 1
+
+/* Define to 1 if you have the 'pthread_setname_np' function. */
+#cmakedefine HAVE_PTHREAD_SETNAME_NP 1
+
+/* Define to 1 if you have the 'pthread_set_name_np' function. */
+#cmakedefine HAVE_PTHREAD_SET_NAME_NP 1
 
 /* Define to 1 if you have the `pthread_sigmask' function. */
 #cmakedefine HAVE_PTHREAD_SIGMASK 1
@@ -1636,6 +1684,27 @@
 /* Define to 1 if you have the `ttyname_r' function. */
 #cmakedefine HAVE_TTYNAME_R 1
 
+/* Define if you have the 'HAVE_UT_NAMESIZE' constant. */
+#cmakedefine HAVE_UT_NAMESIZE 1
+
+/* Define to 1 if you have the declaration of 'UT_NAMESIZE'. */
+#cmakedefine01 HAVE_DECL_UT_NAMESIZE
+
+/* Define if you have the 'MAXLOGNAME' constant. */
+#cmakedefine HAVE_MAXLOGNAME 1
+
+/* Define to 1 if you have the 'backtrace' function. */
+#cmakedefine HAVE_BACKTRACE 1
+
+/* Define to 1 if you have the <execinfo.h> header file. */
+#cmakedefine HAVE_EXECINFO_H 1
+
+/* Define to 1 if you have the <link.h> header file. */
+#cmakedefine HAVE_LINK_H 1
+
+/* Define to 1 if you have the <sys/pidfd.h> header file. */
+#cmakedefine HAVE_SYS_PIDFD_H 1
+
 /* Define to 1 if you don't have `tm_zone' but do have the external array
    `tzname'. */
 #cmakedefine HAVE_TZNAME 1
@@ -1824,6 +1893,12 @@
 
 /* Define to 1 if you have the perf trampoline. */
 #cmakedefine PY_HAVE_PERF_TRAMPOLINE 1
+
+/* Define if year with century should be normalized for strftime. */
+#cmakedefine _Py_NORMALIZE_CENTURY 1
+
+/* Maximum length in bytes of a thread name */
+#cmakedefine _PYTHREAD_NAME_MAXLEN ${_PYTHREAD_NAME_MAXLEN}
 
 /* Define to 1 to build the sqlite module with loadable extensions support. [Python 3.11] */
 #cmakedefine PY_SQLITE_ENABLE_LOAD_EXTENSION 1

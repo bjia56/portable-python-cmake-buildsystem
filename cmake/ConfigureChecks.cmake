@@ -130,6 +130,13 @@ find_library(LZMA_LIBRARY lzma)
 message(STATUS "LZMA_INCLUDE_PATH=${LZMA_INCLUDE_PATH}")
 message(STATUS "LZMA_LIBRARY=${LZMA_LIBRARY}")
 
+if(PY_VERSION VERSION_GREATER_EQUAL "3.14")
+  find_path(ZSTD_INCLUDE_PATH zstd.h)
+  find_library(ZSTD_LIBRARY zstd)
+  message(STATUS "ZSTD_INCLUDE_PATH=${ZSTD_INCLUDE_PATH}")
+  message(STATUS "ZSTD_LIBRARY=${ZSTD_LIBRARY}")
+endif()
+
 if(USE_SYSTEM_READLINE)
     if(USE_LIBEDIT)
         find_path(READLINE_INCLUDE_PATH editline/readline.h)
@@ -431,6 +438,11 @@ check_include_files(endian.h HAVE_ENDIAN_H)
 check_include_files(sched.h HAVE_SCHED_H)
 check_include_files(linux/memfd.h HAVE_LINUX_MEMFD_H)
 check_include_files(linux/random.h HAVE_LINUX_RANDOM_H)
+check_include_files(linux/netfilter_ipv4.h HAVE_LINUX_NETFILTER_IPV4_H)
+check_include_files(linux/sched.h HAVE_LINUX_SCHED_H)
+check_include_files(sys/pidfd.h HAVE_SYS_PIDFD_H)
+check_include_files(execinfo.h HAVE_EXECINFO_H)
+check_include_files(link.h HAVE_LINK_H)
 check_include_files(sys/devpoll.h HAVE_SYS_DEVPOLL_H)
 check_include_files(sys/endian.h HAVE_SYS_ENDIAN_H)
 check_include_files(sys/ioctl.h HAVE_SYS_IOCTL_H)
@@ -1018,6 +1030,26 @@ check_symbol_exists(socketpair   "${CFG_HEADERS}" HAVE_SOCKETPAIR)
 check_symbol_exists(statvfs      "${CFG_HEADERS}" HAVE_STATVFS)
 check_symbol_exists(strdup       "${CFG_HEADERS}" HAVE_STRDUP)
 check_symbol_exists(strftime     "${CFG_HEADERS}" HAVE_STRFTIME)
+if(PY_VERSION VERSION_GREATER_EQUAL "3.14")
+  # Defined when strftime("%Y") does not zero-pad years < 1000 (e.g. glibc),
+  # so that datetime pads them itself (see configure.ac).
+  check_c_source_runs("
+#include <time.h>
+#include <string.h>
+int main(void)
+{
+  char year[5];
+  struct tm date = {
+    .tm_year = -1801,
+    .tm_mon = 0,
+    .tm_mday = 1
+  };
+  if (strftime(year, sizeof(year), \"%Y\", &date) && !strcmp(year, \"0099\")) {
+    return 1;
+  }
+  return 0;
+}" _Py_NORMALIZE_CENTURY)
+endif()
 check_symbol_exists(symlink      "${CFG_HEADERS}" HAVE_SYMLINK)
 check_symbol_exists(sysconf      "${CFG_HEADERS}" HAVE_SYSCONF)
 check_symbol_exists(system       "${CFG_HEADERS}" HAVE_SYSTEM)
@@ -1032,6 +1064,12 @@ check_symbol_exists(tmpnam_r     "${CFG_HEADERS}" HAVE_TMPNAM_R)
 check_symbol_exists(truncate     "${CFG_HEADERS}" HAVE_TRUNCATE)
 check_symbol_exists(ttyname      "${CFG_HEADERS}" HAVE_TTYNAME)
 check_symbol_exists(ttyname_r    "${CFG_HEADERS}" HAVE_TTYNAME_R)
+check_symbol_exists(getlogin_r   "${CFG_HEADERS}" HAVE_GETLOGIN_R)
+check_symbol_exists(MAXLOGNAME   "sys/param.h" HAVE_MAXLOGNAME)
+if(HAVE_UTMP_H)
+  check_symbol_exists(UT_NAMESIZE "utmp.h" HAVE_DECL_UT_NAMESIZE)
+  set(HAVE_UT_NAMESIZE ${HAVE_DECL_UT_NAMESIZE})
+endif()
 check_symbol_exists(umask        "${CFG_HEADERS}" HAVE_UMASK)
 check_symbol_exists(uname        "${CFG_HEADERS}" HAVE_UNAME)
 check_symbol_exists(unsetenv     "${CFG_HEADERS}" HAVE_UNSETENV)
@@ -1100,7 +1138,26 @@ check_symbol_exists(process_vm_readv       "${CFG_HEADERS}" HAVE_PROCESS_VM_READ
 cmake_push_check_state()
 list(APPEND CMAKE_REQUIRED_LIBRARIES pthread)
 check_symbol_exists(pthread_kill           "${CFG_HEADERS}" HAVE_PTHREAD_KILL)
+check_symbol_exists(pthread_getattr_np     "${CFG_HEADERS};pthread.h" HAVE_PTHREAD_GETATTR_NP)
+check_symbol_exists(pthread_getname_np     "${CFG_HEADERS};pthread.h" HAVE_PTHREAD_GETNAME_NP)
+check_symbol_exists(pthread_setname_np     "${CFG_HEADERS};pthread.h" HAVE_PTHREAD_SETNAME_NP)
+check_symbol_exists(pthread_get_name_np    "${CFG_HEADERS};pthread.h;pthread_np.h" HAVE_PTHREAD_GET_NAME_NP)
+check_symbol_exists(pthread_set_name_np    "${CFG_HEADERS};pthread.h;pthread_np.h" HAVE_PTHREAD_SET_NAME_NP)
 cmake_pop_check_state()
+
+# Maximum length in bytes of a thread name (see configure.ac)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" OR CMAKE_SYSTEM_NAME STREQUAL "Android"
+   OR CMAKE_SYSTEM_NAME STREQUAL "NetBSD")
+  set(_PYTHREAD_NAME_MAXLEN 15)
+elseif(CMAKE_SYSTEM_NAME STREQUAL "SunOS")
+  set(_PYTHREAD_NAME_MAXLEN 31)
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Darwin" OR CMAKE_SYSTEM_NAME STREQUAL "iOS")
+  set(_PYTHREAD_NAME_MAXLEN 63)
+elseif(CMAKE_SYSTEM_NAME STREQUAL "FreeBSD")
+  set(_PYTHREAD_NAME_MAXLEN 19)
+elseif(CMAKE_SYSTEM_NAME STREQUAL "OpenBSD")
+  set(_PYTHREAD_NAME_MAXLEN 23)
+endif()
 
 check_symbol_exists(pwrite                 "${CFG_HEADERS}" HAVE_PWRITE)
 check_symbol_exists(pwritev                "${CFG_HEADERS}" HAVE_PWRITEV)
@@ -2249,6 +2306,12 @@ if(HAVE_CURSES_H)
   check_symbol_exists(typeahead "${CFG_HEADERS}" HAVE_CURSES_TYPEAHEAD)
   check_symbol_exists(use_env "${CFG_HEADERS}" HAVE_CURSES_USE_ENV)
   check_symbol_exists(wchgat "${CFG_HEADERS}" HAVE_CURSES_WCHGAT)
+  # Used by later Python 3.14.x releases
+  check_symbol_exists(set_escdelay "${CFG_HEADERS}" HAVE_CURSES_SET_ESCDELAY)
+  check_symbol_exists(set_tabsize "${CFG_HEADERS}" HAVE_CURSES_SET_TABSIZE)
+  check_symbol_exists(ESCDELAY "${CFG_HEADERS}" HAVE_CURSES_ESCDELAY)
+  check_symbol_exists(TABSIZE "${CFG_HEADERS}" HAVE_CURSES_TABSIZE)
+  check_c_source_compiles("#include <curses.h>\n int main(void) {MEVENT event; (void)getmouse(&event); return 0;}" HAVE_CURSES_GETMOUSE)
 
   set(CFG_HEADERS ${CFG_HEADERS_SAVE})
   cmake_pop_check_state()
@@ -2285,6 +2348,15 @@ if(HAVE_DLFCN_H)
   set(CFG_HEADERS ${CFG_HEADERS} dlfcn.h)
   add_cond(CMAKE_REQUIRED_LIBRARIES HAVE_LIBDL "${HAVE_LIBDL}")
   check_symbol_exists(dlopen          "${CFG_HEADERS}" HAVE_DLOPEN)
+  check_symbol_exists(dladdr          "${CFG_HEADERS}" HAVE_DLADDR)
+  # Used by faulthandler to dump the C stack (see configure.ac)
+  if(HAVE_EXECINFO_H AND HAVE_LINK_H)
+    check_symbol_exists(backtrace     "${CFG_HEADERS};execinfo.h" HAVE_BACKTRACE)
+    check_symbol_exists(dladdr1       "${CFG_HEADERS};link.h" HAVE_DLADDR1)
+  endif()
+  if(HAVE_LINK_H)
+    check_symbol_exists(dl_iterate_phdr "${CFG_HEADERS};link.h" HAVE_DL_ITERATE_PHDR)
+  endif()
 
   check_symbol_exists(RTLD_DEEPBIND dlfcn.h HAVE_DECL_RTLD_DEEPBIND)
   check_symbol_exists(RTLD_GLOBAL   dlfcn.h HAVE_DECL_RTLD_GLOBAL)

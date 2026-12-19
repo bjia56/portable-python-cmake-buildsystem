@@ -1,8 +1,8 @@
 diff --git a/Lib/sysconfig/__init__.py b/Lib/sysconfig/__init__.py
-index 80aef344711..628c8b05270 100644
+index 2ecbff2..5285cf1 100644
 --- a/Lib/sysconfig/__init__.py
 +++ b/Lib/sysconfig/__init__.py
-@@ -686,3 +686,52 @@ def expand_makefile_vars(s, vars):
+@@ -787,3 +787,55 @@ def expand_makefile_vars(s, vars):
          else:
              break
      return s
@@ -54,15 +54,30 @@ index 80aef344711..628c8b05270 100644
 +try:
 +    portable_python_fixup_pkgconfig()
 +except:
-+    pass
-\ No newline at end of file
++    # Don't leave a half-initialized config vars cache behind, e.g. when
++    # _sysconfigdata does not exist yet during `-m sysconfig --generate-posix-vars`.
++    _CONFIG_VARS = None
++    _CONFIG_VARS_INITIALIZED = False
 diff --git a/Lib/sysconfig/__main__.py b/Lib/sysconfig/__main__.py
-index d7257b9d2d0..9ddfff692bc 100644
+index bc2197c..953a5a1 100644
 --- a/Lib/sysconfig/__main__.py
 +++ b/Lib/sysconfig/__main__.py
-@@ -215,6 +215,19 @@ def _generate_posix_vars():
-         f.write('build_time_vars = ')
-         _print_config_dict(vars, stream=f)
+@@ -232,6 +232,12 @@ def _generate_posix_vars():
+ 
+     print(f'Written {destfile}')
+ 
++    # The portable pkgconfig fixup in sysconfig/__init__.py may already have
++    # cached config vars at import time, before the build_time_vars module
++    # above existed: drop that cache so the JSON reflects the new data.
++    import sysconfig
++    sysconfig._CONFIG_VARS = None
++    sysconfig._CONFIG_VARS_INITIALIZED = False
+     install_vars = get_config_vars()
+     # Fix config vars to match the values after install (of the default environment)
+     install_vars['projectbase'] = install_vars['BINDIR']
+@@ -243,6 +249,19 @@ def _generate_posix_vars():
+ 
+     print(f'Written {jsonfile}')
  
 +    # fixup sysconfig to use dynamic paths for portable python
 +    with open(destfile, 'r', encoding='utf8') as f:

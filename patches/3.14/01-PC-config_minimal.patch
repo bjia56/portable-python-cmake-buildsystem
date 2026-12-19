@@ -1,10 +1,10 @@
 diff --git a/PC/config_minimal.c b/PC/config_minimal.c
-index 928a4efd32..e541204c79 100644
+index 9a66ea1..d35bd69 100644
 --- a/PC/config_minimal.c
 +++ b/PC/config_minimal.c
-@@ -8,6 +8,12 @@
- /* Define extern variables omitted from minimal builds */
+@@ -10,6 +10,12 @@
  void *PyWin_DLLhModule = NULL;
+ #endif
  
 +#if !defined(MS_DLL_ID)
 +# error MS_DLL_ID must be defined

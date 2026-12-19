@@ -156,6 +156,11 @@ function(add_python_extension name)
         if(PY_VERSION VERSION_GREATER_EQUAL "3.8")
             list(APPEND ADD_PYTHON_EXTENSION_DEFINITIONS Py_BUILD_CORE_BUILTIN)
         endif()
+        # Builtin modules are built with Py_BUILD_CORE_BUILTIN only, like
+        # upstream. The definitions of builtin extensions also apply to
+        # targets compiling core files (e.g. _freeze_importlib), and since 3.14
+        # internal headers hide core-only declarations from Py_BUILD_CORE_MODULE.
+        list(REMOVE_ITEM ADD_PYTHON_EXTENSION_DEFINITIONS Py_BUILD_CORE_MODULE)
         # This will be compiled into libpython instead of as a separate library
         set_property(GLOBAL APPEND PROPERTY builtin_extensions ${name})
         set_property(GLOBAL APPEND PROPERTY extension_${name}_sources ${absolute_sources})
@@ -167,6 +172,7 @@ function(add_python_extension name)
     else()
 
         add_library(${target_name} SHARED ${absolute_sources})
+        set_property(GLOBAL APPEND PROPERTY shared_extension_targets ${target_name})
         target_include_directories(${target_name} PUBLIC "${ADD_PYTHON_EXTENSION_INCLUDEDIRS}")
 
         if(PY_VERSION VERSION_GREATER_EQUAL "3.8")
@@ -234,6 +240,23 @@ function(add_python_extension name)
     endif()
 endfunction()
 
+
+# python_setup_stdlib_sources(<module> <out_var>)
+#
+# Read the source list of <module> from Modules/Setup.stdlib.in. Use this for
+# modules whose file list changes between patch releases (for example the
+# _testcapi family in Python 3.14.x), so that it doesn't have to be tracked
+# here version by version.
+function(python_setup_stdlib_sources module out_var)
+    set(_setup "${SRC_DIR}/Modules/Setup.stdlib.in")
+    file(STRINGS "${_setup}" _line REGEX "^@MODULE_[A-Z0-9_]+_TRUE@${module}[ \t]")
+    if(NOT _line)
+        message(FATAL_ERROR "Could not find module '${module}' in ${_setup}")
+    endif()
+    string(REGEX REPLACE "^@MODULE_[A-Z0-9_]+_TRUE@${module}[ \t]+" "" _line "${_line}")
+    separate_arguments(_sources UNIX_COMMAND "${_line}")
+    set(${out_var} ${_sources} PARENT_SCOPE)
+endfunction()
 
 function(show_extension_summary)
     if(extensions_disabled)

@@ -1,8 +1,8 @@
 diff --git a/Modules/fcntlmodule.c b/Modules/fcntlmodule.c
-index 2bca40213c6..59dab31bc40 100644
+index 220ee9e..679dcad 100644
 --- a/Modules/fcntlmodule.c
 +++ b/Modules/fcntlmodule.c
-@@ -628,6 +628,15 @@ all_ins(PyObject* m)
+@@ -700,6 +700,15 @@ all_ins(PyObject* m)
  #endif
  
  #ifdef HAVE_STROPTS_H

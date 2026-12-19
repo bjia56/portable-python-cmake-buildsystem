@@ -1,8 +1,8 @@
 diff --git a/Modules/getpath.c b/Modules/getpath.c
-index d0128b20fae..13a7df16199 100644
+index 1e75993..84f8894 100644
 --- a/Modules/getpath.c
 +++ b/Modules/getpath.c
-@@ -22,7 +22,7 @@
+@@ -25,7 +25,7 @@
  #endif
  
  /* Reference the precompiled getpath.py */

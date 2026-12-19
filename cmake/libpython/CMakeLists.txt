@@ -447,6 +447,7 @@ if(PY_VERSION VERSION_GREATER_EQUAL "3.14")
         ${SRC_DIR}/Python/optimizer.c
         ${SRC_DIR}/Python/optimizer_analysis.c
         ${SRC_DIR}/Python/optimizer_symbols.c
+        ${SRC_DIR}/Python/remote_debugging.c
     )
 endif()
 
@@ -488,14 +489,6 @@ endif()
 list(APPEND MODULE_SOURCES
     ${SRC_DIR}/Modules/signalmodule.c
 )
-if(PY_VERSION VERSION_GREATER_EQUAL "3.14")
-    # Python 3.14+ compiles _datetimemodule into libpython (PY_STDLIB_MOD_SIMPLE)
-    # The extension build is skipped for 3.14+ to avoid ODR violation
-    list(APPEND MODULE_SOURCES
-        ${SRC_DIR}/Modules/_datetimemodule.c
-        ${SRC_DIR}/Python/remote_debugging.c
-    )
-endif()
 
 set(LIBPYTHON_OMIT_FROZEN_SOURCES
     ${SRC_DIR}/Modules/getbuildinfo.c
@@ -633,6 +626,12 @@ if(PY_VERSION VERSION_GREATER_EQUAL "3.11")
         ${SRC_DIR}/Programs/_freeze_module.c
         ${SRC_DIR}/Modules/getpath_noop.c
     )
+    if(PY_VERSION VERSION_GREATER_EQUAL "3.14" AND PY_VERSION VERSION_LESS "3.14.8")
+        # getpath_noop.c only defines _Py_Get_Getpath_CodeObject() since 3.14.8
+        list(APPEND _freeze_importlib_SOURCE
+            ${PROJECT_SOURCE_DIR}/cmake/getpath_noop_stub.c
+        )
+    endif()
     if(WIN32)
         list(APPEND _freeze_importlib_SOURCE
             ${SRC_DIR}/PC/config_minimal.c

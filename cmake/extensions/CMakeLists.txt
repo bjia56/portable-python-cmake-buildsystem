@@ -58,8 +58,10 @@ if(PY_VERSION VERSION_LESS "3.14")
     endif()
     add_python_extension(${datetime${PY_VERSION_MAJOR}_NAME} ${WIN32_BUILTIN} REQUIRES HAVE_LIBM SOURCES ${datetime${PY_VERSION_MAJOR}_SOURCES} LIBRARIES ${M_LIBRARIES})
 else()
-    # Python 3.14+ compiles _datetimemodule into libpython (PY_STDLIB_MOD_SIMPLE)
-    # not as a separate extension
+    # Python 3.14+ lists _datetime in Modules/Setup.bootstrap.in: the core
+    # (pylifecycle.c) calls into it directly, so it must be linked into
+    # libpython and registered in the builtin module table.
+    add_python_extension(_datetime ALWAYS_BUILTIN REQUIRES HAVE_LIBM SOURCES _datetimemodule.c LIBRARIES ${M_LIBRARIES})
 endif()
 #if(ENABLE_DATETIME AND CMAKE_C_COMPILER_ID MATCHES GNU)
 #    set_property(SOURCE ${SRC_DIR}/Modules/datetimemodule.c PROPERTY COMPILE_FLAGS -Wno-unused-value)
@@ -147,6 +149,9 @@ if(PY_VERSION VERSION_GREATER_EQUAL "3.12")
         _testcapi/watchers.c
     )
 endif()
+if(PY_VERSION VERSION_GREATER_EQUAL "3.14")
+    python_setup_stdlib_sources(_testcapi testcapi_SOURCES)
+endif()
 if(PY_VERSION VERSION_LESS "3.12" OR UNIX)
     # This module seems to build incorrectly for Python 3.12 Windows
     add_python_extension(_testcapi NEVER_BUILTIN SOURCES ${testcapi_SOURCES})
@@ -171,7 +176,12 @@ add_python_extension(unicodedata SOURCES unicodedata.c)
 add_python_extension(atexit BUILTIN REQUIRES IS_PY3 SOURCES atexitmodule.c) # Register functions to be run at interpreter-shutdown
 add_python_extension(_codecs BUILTIN SOURCES _codecsmodule.c) # access to the builtin codecs and codec registry
 add_python_extension(faulthandler ALWAYS_BUILTIN REQUIRES IS_PY3 SOURCES faulthandler.c)
-add_python_extension(_opcode ${WIN32_BUILTIN} REQUIRES IS_PY3 SOURCES _opcode.c)
+if(PY_VERSION VERSION_GREATER_EQUAL "3.14")
+    # Moved to Modules/Setup.bootstrap.in in 3.14 (needed by opcode/dis/inspect)
+    add_python_extension(_opcode ALWAYS_BUILTIN SOURCES _opcode.c)
+else()
+    add_python_extension(_opcode ${WIN32_BUILTIN} REQUIRES IS_PY3 SOURCES _opcode.c)
+endif()
 add_python_extension(_operator BUILTIN REQUIRES IS_PY3 SOURCES _operator.c)
 add_python_extension(_pickle ${WIN32_BUILTIN} REQUIRES IS_PY3 SOURCES _pickle.c)
 if(PY_VERSION VERSION_LESS "3.11")
@@ -218,7 +228,25 @@ if(PY_VERSION VERSION_GREATER_EQUAL "3.6")
                     _hacl/Hacl_Hash_Blake2b.c
                     _hacl/Hacl_Hash_Blake2s.c
                     _hacl/Lib_Memzero0.c
-            INCLUDEDIRS ${SRC_DIR}/Modules/_hacl ${SRC_DIR}/Modules/_hacl/include)
+            INCLUDEDIRS ${SRC_DIR}/Modules/_hacl ${SRC_DIR}/Modules/_hacl/include
+            DEFINITIONS _BSD_SOURCE _DEFAULT_SOURCE)
+        # HACL*-based HMAC module (new in 3.14). It statically embeds every
+        # HACL* hash it supports, like LIBHACL_HMAC_OBJS in Makefile.pre.in.
+        # Not built into libpython on Windows to avoid clashing HACL* symbols
+        # with _blake2/_md5/_sha*.
+        add_python_extension(_hmac
+            SOURCES hmacmodule.c
+                    _hacl/Hacl_HMAC.c
+                    _hacl/Hacl_Streaming_HMAC.c
+                    _hacl/Hacl_Hash_MD5.c
+                    _hacl/Hacl_Hash_SHA1.c
+                    _hacl/Hacl_Hash_SHA2.c
+                    _hacl/Hacl_Hash_SHA3.c
+                    _hacl/Hacl_Hash_Blake2b.c
+                    _hacl/Hacl_Hash_Blake2s.c
+                    _hacl/Lib_Memzero0.c
+            INCLUDEDIRS ${SRC_DIR}/Modules/_hacl ${SRC_DIR}/Modules/_hacl/include
+            DEFINITIONS _BSD_SOURCE _DEFAULT_SOURCE)
     else()
         set(_blake2_SOURCES
             _blake2/blake2module.c
@@ -258,6 +286,9 @@ if(PY_VERSION VERSION_GREATER_EQUAL "3.8")
             _testinternalcapi/test_lock.c
             _testinternalcapi/test_critical_sections.c
         )
+    endif()
+    if(PY_VERSION VERSION_GREATER_EQUAL "3.14")
+        python_setup_stdlib_sources(_testinternalcapi _testinternalcapi_SOURCES)
     endif()
     add_python_extension(_testinternalcapi SOURCES ${_testinternalcapi_SOURCES} DEFINITIONS "PY3_DLLNAME=\"python3$<$<CONFIG:Debug>:_d>\"")
 endif()
@@ -824,6 +855,24 @@ if(PY_VERSION VERSION_GREATER_EQUAL "3.12")
             SOURCES _sysconfig.c
             ALWAYS_BUILTIN
         )
+        if(PY_VERSION VERSION_GREATER_EQUAL "3.14")
+            # Modules/Setup.bootstrap.in
+            add_python_extension(_types
+                SOURCES _typesmodule.c
+                ALWAYS_BUILTIN
+            )
+            add_python_extension(_suggestions
+                SOURCES _suggestions.c
+                ALWAYS_BUILTIN
+            )
+            # Modules/Setup.stdlib.in; needed by concurrent.interpreters
+            add_python_extension(_interpchannels SOURCES _interpchannelsmodule.c)
+            add_python_extension(_interpqueues SOURCES _interpqueuesmodule.c)
+            # Used by asyncio's ps/pstree tools and test_external_inspection
+            add_python_extension(_remote_debugging SOURCES _remote_debugging_module.c)
+            python_setup_stdlib_sources(_testlimitedcapi _testlimitedcapi_SOURCES)
+            add_python_extension(_testlimitedcapi NEVER_BUILTIN SOURCES ${_testlimitedcapi_SOURCES})
+        endif()
     else()
         add_python_extension(_xxinterpchannels
             SOURCES _xxinterpchannelsmodule.c
@@ -922,6 +971,18 @@ add_python_extension(_hashlib
 if(ENABLE_HASHLIB AND CMAKE_C_COMPILER_ID MATCHES GNU)
     set_property(SOURCE ${SRC_DIR}/Modules/_hashopenssl.c PROPERTY COMPILE_FLAGS -Wno-deprecated-declarations)
 endif()
+
+# zstd module was introduced in Python 3.14 (requires libzstd >= 1.4.5)
+if(PY_VERSION VERSION_GREATER_EQUAL "3.14")
+    python_setup_stdlib_sources(_zstd _zstd_SOURCES)
+    add_python_extension(_zstd
+        REQUIRES ZSTD_INCLUDE_PATH ZSTD_LIBRARY
+        SOURCES ${_zstd_SOURCES}
+        INCLUDEDIRS ${ZSTD_INCLUDE_PATH}
+        LIBRARIES ${ZSTD_LIBRARY}
+    )
+endif()
+
 # lzma module was introduced in Python 3.3
 set(is_py33_or_greater 0)
 if(IS_PY3 AND PY_VERSION_MINOR VERSION_GREATER 2)
