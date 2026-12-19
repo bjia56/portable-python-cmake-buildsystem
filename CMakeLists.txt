@@ -889,6 +889,11 @@ if(UNIX)
     if(APPLE)
         set(MAKEFILE_LDSHARED_FLAGS "-dynamiclib -headerpad_max_install_names -undefined dynamic_lookup")
     endif()
+    # Matches the dynload_*.c file compiled in cmake/libpython/CMakeLists.txt
+    set(MAKEFILE_DYNLOADFILE "dynload_stub.o")
+    if(HAVE_DLOPEN)
+        set(MAKEFILE_DYNLOADFILE "dynload_shlib.o")
+    endif()
     configure_file(cmake/makefile-variables.in
                    ${BIN_BUILD_DIR}/Makefile @ONLY)
     if(INSTALL_DEVELOPMENT)
