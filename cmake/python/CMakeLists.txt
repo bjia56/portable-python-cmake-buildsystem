@@ -67,24 +67,55 @@ if(UNIX AND PY_VERSION VERSION_GREATER "2.7.4")
         set(MULTIARCH "")
         set(_sysconfigdata_py "_sysconfigdata_${ABIFLAGS}_${PY_PLATFORM}_${MULTIARCH}.py")
     endif()
+    set(_sysconfig_extra_outputs )
+    set(_sysconfig_vars_json "")
+    if("${PY_VERSION}" VERSION_GREATER_EQUAL "3.14")
+        # Since 3.14, --generate-posix-vars also writes the config vars as JSON
+        set(_sysconfig_vars_json "_sysconfig_vars_${ABIFLAGS}_${PY_PLATFORM}_${MULTIARCH}.json")
+        list(APPEND _sysconfig_extra_outputs ${EXTENSION_BUILD_DIR}/${_sysconfig_vars_json})
+    endif()
     add_custom_command(
-        OUTPUT ${BIN_BUILD_DIR}/pybuilddir.txt ${EXTENSION_BUILD_DIR}/${_sysconfigdata_py}
+        OUTPUT ${BIN_BUILD_DIR}/pybuilddir.txt ${EXTENSION_BUILD_DIR}/${_sysconfigdata_py} ${_sysconfig_extra_outputs}
         COMMAND ${PYTHON_WRAPPER_COMMAND}
           ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:python> -E -S -m sysconfig --generate-posix-vars
         COMMAND ${CMAKE_COMMAND}
           -DBIN_BUILD_DIR:PATH=${BIN_BUILD_DIR}
           -DSYSCONFIGDATA_PY:STRING=${_sysconfigdata_py}
+          -DSYSCONFIGVARS_JSON:STRING=${_sysconfig_vars_json}
           -DPYTHON_BINARY_DIR:PATH=${PROJECT_BINARY_DIR}
           -DEXTENSION_INSTALL_DIR:PATH=${EXTENSION_INSTALL_DIR}
           -P ${PROJECT_SOURCE_DIR}/cmake/UpdateSysconfig.cmake
         COMMENT "Relocate ${_sysconfigdata_py} and update pybuilddir.txt"
         WORKING_DIRECTORY ${BIN_BUILD_DIR}
-        DEPENDS python
+        DEPENDS python ${BIN_BUILD_DIR}/Makefile
         )
+    if("${PY_VERSION}" VERSION_GREATER_EQUAL "3.14")
+        # PEP 739 build-details.json, installed next to the stdlib
+        add_custom_command(
+            OUTPUT ${EXTENSION_BUILD_DIR}/build-details.json
+            # The in-tree interpreter doesn't search EXTENSION_BUILD_DIR, which
+            # holds _sysconfigdata and the shared extension modules.
+            COMMAND ${CMAKE_COMMAND} -E env PYTHONPATH=${EXTENSION_BUILD_DIR}
+              ${PYTHON_WRAPPER_COMMAND}
+              ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:python>
+              ${SRC_DIR}/Tools/build/generate-build-details.py
+              ${EXTENSION_BUILD_DIR}/build-details.json
+            COMMENT "Generate build-details.json"
+            WORKING_DIRECTORY ${BIN_BUILD_DIR}
+            DEPENDS python ${BIN_BUILD_DIR}/pybuilddir.txt
+            )
+        # The generator imports optional extensions (e.g. _json, zlib): make
+        # sure they are not being linked while it runs.
+        get_property(_shared_extension_targets GLOBAL PROPERTY shared_extension_targets)
+        list(APPEND _sysconfig_extra_outputs ${EXTENSION_BUILD_DIR}/build-details.json)
+    endif()
     add_custom_target(update_sysconfig ALL
-        DEPENDS ${BIN_BUILD_DIR}/pybuilddir.txt ${EXTENSION_BUILD_DIR}/${_sysconfigdata_py}
+        DEPENDS ${BIN_BUILD_DIR}/pybuilddir.txt ${EXTENSION_BUILD_DIR}/${_sysconfigdata_py} ${_sysconfig_extra_outputs}
         )
-    install(FILES ${EXTENSION_BUILD_DIR}/${_sysconfigdata_py}
+    if(_shared_extension_targets)
+        add_dependencies(update_sysconfig ${_shared_extension_targets})
+    endif()
+    install(FILES ${EXTENSION_BUILD_DIR}/${_sysconfigdata_py} ${_sysconfig_extra_outputs}
         DESTINATION ${PYTHONHOME}/)
 endif()
 

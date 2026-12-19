@@ -7,7 +7,8 @@
 #
 #  1. Backup original pybuilddir.txt to pybuilddir.txt.backup
 #  2. Read the value PYBUILDDIR written in pybuilddir.txt
-#  3. Copy the file <PYBUILDDIR>/<SYSCONFIGDATA_PY> to <EXTENSION_INSTALL_DIR>
+#  3. Copy the file <PYBUILDDIR>/<SYSCONFIGDATA_PY> (and <SYSCONFIGVARS_JSON>
+#     if set) to <EXTENSION_INSTALL_DIR>
 #  4. Create a new pybuilddir.txt file with <EXTENSION_INSTALL_DIR>
 #
 
@@ -39,6 +40,14 @@ execute_process(COMMAND ${CMAKE_COMMAND} -E copy_if_different
   ${BIN_BUILD_DIR}/${PYBUILDDIR}/${SYSCONFIGDATA_PY}
   ${PYTHON_BINARY_DIR}/${EXTENSION_INSTALL_DIR}/${SYSCONFIGDATA_PY}
   )
+
+# Copy SYSCONFIGVARS_JSON (Python >= 3.14)
+if(SYSCONFIGVARS_JSON)
+  execute_process(COMMAND ${CMAKE_COMMAND} -E copy_if_different
+    ${BIN_BUILD_DIR}/${PYBUILDDIR}/${SYSCONFIGVARS_JSON}
+    ${PYTHON_BINARY_DIR}/${EXTENSION_INSTALL_DIR}/${SYSCONFIGVARS_JSON}
+    )
+endif()
 
 # Create new file
 file(WRITE "${_pybuilddir}" "${EXTENSION_INSTALL_DIR}")

@@ -381,6 +381,8 @@ set(_download_3.13.11_md5 "b0bea9e599a10ab3593ab60ace27b25d")
 set(_download_3.13.12_sha256 "12e7cb170ad2d1a69aee96a1cc7fc8de5b1e97a2bdac51683a3db016ec9a2996")
 set(_download_3.13.13_sha256 "f9cde7b0e2ec8165d7326e2a0f59ea2686ce9d0c617dbbb3d66a7e54d31b74b9")
 set(_download_3.13.14_sha256 "5ae535a36af0ebca6fca176ecb8197f5db9c1cb8c8f0cd12cdf1787046db1f41")
+# 3.14.x
+set(_download_3.14.0_md5 "2ba6baae1e7c56f652195327d3becd64")
 
 set(_extracted_dir "Python-${PY_VERSION}")
 
@@ -886,6 +888,11 @@ if(UNIX)
     set(MAKEFILE_LDSHARED_FLAGS "-shared")
     if(APPLE)
         set(MAKEFILE_LDSHARED_FLAGS "-dynamiclib -headerpad_max_install_names -undefined dynamic_lookup")
+    endif()
+    # Matches the dynload_*.c file compiled in cmake/libpython/CMakeLists.txt
+    set(MAKEFILE_DYNLOADFILE "dynload_stub.o")
+    if(HAVE_DLOPEN)
+        set(MAKEFILE_DYNLOADFILE "dynload_shlib.o")
     endif()
     configure_file(cmake/makefile-variables.in
                    ${BIN_BUILD_DIR}/Makefile @ONLY)

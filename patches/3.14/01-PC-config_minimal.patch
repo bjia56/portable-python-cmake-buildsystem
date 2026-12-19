@@ -1,0 +1,17 @@
+diff --git a/PC/config_minimal.c b/PC/config_minimal.c
+index 9a66ea1..d35bd69 100644
+--- a/PC/config_minimal.c
++++ b/PC/config_minimal.c
+@@ -10,6 +10,12 @@
+ void *PyWin_DLLhModule = NULL;
+ #endif
+ 
++#if !defined(MS_DLL_ID)
++# error MS_DLL_ID must be defined
++#endif
++
++const char *PyWin_DLLVersionString = MS_DLL_ID;
++
+ 
+ extern PyObject* PyInit_faulthandler(void);
+ extern PyObject* PyInit__tracemalloc(void);

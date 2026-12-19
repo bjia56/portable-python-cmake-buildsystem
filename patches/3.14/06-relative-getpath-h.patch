@@ -1,0 +1,13 @@
+diff --git a/Modules/getpath.c b/Modules/getpath.c
+index 1e75993..84f8894 100644
+--- a/Modules/getpath.c
++++ b/Modules/getpath.c
+@@ -25,7 +25,7 @@
+ #endif
+ 
+ /* Reference the precompiled getpath.py */
+-#include "Python/frozen_modules/getpath.h"
++#include "../Python/frozen_modules/getpath.h"
+ 
+ #if (!defined(PREFIX) || !defined(EXEC_PREFIX) \
+         || !defined(VERSION) || !defined(VPATH) \

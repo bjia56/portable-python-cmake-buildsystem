@@ -1,0 +1,26 @@
+diff --git a/Lib/ssl.py b/Lib/ssl.py
+index 05df4ad..76ef5d6 100644
+--- a/Lib/ssl.py
++++ b/Lib/ssl.py
+@@ -113,6 +113,10 @@
+     # RAND_egd is not supported on some platforms
+     pass
+ 
++if os.name == "nt":
++    _portable_python_certifi_path = os.path.join(sys.prefix, "Lib", "site-packages", "certifi", "cacert.pem")
++else:
++    _portable_python_certifi_path = os.path.join(sys.prefix, "lib", f"python{sys.version_info.major}.{sys.version_info.minor}{sys.abiflags}", "site-packages", "certifi", "cacert.pem")
+ 
+ from _ssl import (
+     HAS_SNI, HAS_ECDH, HAS_NPN, HAS_ALPN, HAS_SSLv2, HAS_SSLv3, HAS_TLSv1,
+@@ -713,6 +717,10 @@ def create_default_context(purpose=Purpose.SERVER_AUTH, *, cafile=None,
+     context.verify_flags |= (_ssl.VERIFY_X509_PARTIAL_CHAIN |
+                              _ssl.VERIFY_X509_STRICT)
+ 
++    if cafile is None:
++        if os.path.exists(_portable_python_certifi_path):
++            cafile = _portable_python_certifi_path
++
+     if cafile or capath or cadata:
+         context.load_verify_locations(cafile, capath, cadata)
+     elif context.verify_mode != CERT_NONE:

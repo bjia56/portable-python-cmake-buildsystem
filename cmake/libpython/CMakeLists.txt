@@ -251,6 +251,12 @@ if(PY_VERSION VERSION_GREATER_EQUAL "3.10")
         ${SRC_DIR}/Objects/unionobject.c
     )
 endif()
+if(PY_VERSION VERSION_GREATER_EQUAL "3.14")
+    list(APPEND OBJECT_COMMON_SOURCES
+        ${SRC_DIR}/Objects/interpolationobject.c
+        ${SRC_DIR}/Objects/templateobject.c
+    )
+endif()
 
 if(CMAKE_C_COMPILER_ID MATCHES GNU)
     foreach(filename class complex float int method string type unicode weakref)
@@ -369,13 +375,21 @@ if(PY_VERSION VERSION_LESS "3.10")
 endif()
 if(PY_VERSION VERSION_GREATER_EQUAL "3.7")
     list(APPEND PYTHON_COMMON_SOURCES
-        ${SRC_DIR}/Python/ast_opt.c
         ${SRC_DIR}/Python/ast_unparse.c
         ${SRC_DIR}/Python/bootstrap_hash.c
         ${SRC_DIR}/Python/context.c
         ${SRC_DIR}/Python/hamt.c
         ${SRC_DIR}/Python/pathconfig.c
     )
+    if(PY_VERSION VERSION_GREATER_EQUAL "3.14")
+        list(APPEND PYTHON_COMMON_SOURCES
+            ${SRC_DIR}/Python/ast_preprocess.c
+        )
+    else()
+        list(APPEND PYTHON_COMMON_SOURCES
+            ${SRC_DIR}/Python/ast_opt.c
+        )
+    endif()
 else()
     list(APPEND PYTHON_COMMON_SOURCES
         ${SRC_DIR}/Python/random.c
@@ -425,6 +439,15 @@ if(PY_VERSION VERSION_GREATER_EQUAL "3.13")
         ${SRC_DIR}/Python/object_stack.c
         ${SRC_DIR}/Python/parking_lot.c
         ${SRC_DIR}/Python/qsbr.c
+    )
+endif()
+if(PY_VERSION VERSION_GREATER_EQUAL "3.14")
+    list(APPEND PYTHON_COMMON_SOURCES
+        ${SRC_DIR}/Python/codegen.c
+        ${SRC_DIR}/Python/optimizer.c
+        ${SRC_DIR}/Python/optimizer_analysis.c
+        ${SRC_DIR}/Python/optimizer_symbols.c
+        ${SRC_DIR}/Python/remote_debugging.c
     )
 endif()
 
@@ -603,6 +626,12 @@ if(PY_VERSION VERSION_GREATER_EQUAL "3.11")
         ${SRC_DIR}/Programs/_freeze_module.c
         ${SRC_DIR}/Modules/getpath_noop.c
     )
+    if(PY_VERSION VERSION_GREATER_EQUAL "3.14" AND PY_VERSION VERSION_LESS "3.14.8")
+        # getpath_noop.c only defines _Py_Get_Getpath_CodeObject() since 3.14.8
+        list(APPEND _freeze_importlib_SOURCE
+            ${PROJECT_SOURCE_DIR}/cmake/getpath_noop_stub.c
+        )
+    endif()
     if(WIN32)
         list(APPEND _freeze_importlib_SOURCE
             ${SRC_DIR}/PC/config_minimal.c
